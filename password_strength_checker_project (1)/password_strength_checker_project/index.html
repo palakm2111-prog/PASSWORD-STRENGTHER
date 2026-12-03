@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Password Strength Checker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:Inter,Segoe UI,Arial,sans-serif;color:#eef2ff;background:radial-gradient(circle at top left,#25335e 0,#101426 42%,#090b12 100%)}
+.card{width:min(100%,480px);background:rgba(20,24,39,.94);border:1px solid rgba(255,255,255,.09);border-radius:24px;padding:32px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.logo{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#7c5cff,#28c7fa);font-size:25px;margin-bottom:18px}
+h1{margin:0 0 8px;font-size:27px;letter-spacing:-.5px}p.subtitle{margin:0 0 26px;color:#9ba6bd;font-size:14px;line-height:1.5}
+label{display:block;margin-bottom:9px;color:#c9d1e3;font-size:13px;font-weight:600}.input-wrap{position:relative}input{width:100%;padding:15px 94px 15px 15px;border-radius:12px;border:1px solid #343b52;background:#101421;color:#fff;font-size:16px;outline:none;transition:.2s}input:focus{border-color:#8b78ff;box-shadow:0 0 0 3px rgba(139,120,255,.15)}
+.actions{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:flex;gap:4px}button{border:0;background:transparent;color:#9ca8c2;cursor:pointer;font-size:12px;padding:7px 8px;border-radius:7px}button:hover{background:#262c3f;color:#fff}
+.meter{display:flex;gap:6px;margin:16px 0 9px}.segment{height:7px;flex:1;background:#343b4d;border-radius:9px;transition:.25s}.strength-row{display:flex;justify-content:space-between;align-items:center;font-size:13px}.strength-label{font-weight:700;color:#aab4c9}.score{color:#78839b}
+.checks{margin:22px 0 18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.check{display:flex;align-items:center;gap:9px;color:#8e9ab1;font-size:13px}.check .dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#272d3d;color:#66728b;font-size:11px;flex-shrink:0;transition:.2s}.check.pass{color:#cbd5e6}.check.pass .dot{background:#143c32;color:#48d6a0}
+.suggestion{background:#121a29;border:1px solid #273249;border-radius:13px;padding:14px 15px;color:#a9b6cd;font-size:13px;line-height:1.5}.suggestion strong{display:block;color:#e0e7f4;margin-bottom:5px}.footer{margin-top:20px;text-align:center;color:#65728a;font-size:11px}
+@media(max-width:420px){.card{padding:24px 20px}.checks{grid-template-columns:1fr 1fr}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="logo" aria-hidden="true">🔐</div>
+  <h1>Password Strength Checker</h1>
+  <p class="subtitle">Check your password strength and get tips to make it more secure.</p>
+  <label for="password">Your password</label>
+  <div class="input-wrap">
+    <input id="password" type="password" placeholder="Enter a password to test" autocomplete="off" spellcheck="false" />
+    <div class="actions"><button id="toggle" type="button">Show</button><button id="copy" type="button">Copy</button></div>
+  </div>
+  <div class="meter" aria-label="Strength meter"><div class="segment"></div><div class="segment"></div><div class="segment"></div><div class="segment"></div></div>
+  <div class="strength-row"><span id="strength" class="strength-label">Enter a password</span><span id="score" class="score">0 / 4</span></div>
+  <section class="checks" aria-live="polite">
+    <div class="check" id="length"><span class="dot">✓</span>8+ characters</div>
+    <div class="check" id="upper"><span class="dot">✓</span>Uppercase letter</div>
+    <div class="check" id="lower"><span class="dot">✓</span>Lowercase letter</div>
+    <div class="check" id="number"><span class="dot">✓</span>Number</div>
+    <div class="check" id="symbol"><span class="dot">✓</span>Special character</div>
+    <div class="check" id="long"><span class="dot">✓</span>12+ characters</div>
+  </section>
+  <div class="suggestion" id="tip"><strong>Security tip</strong>Use a long, unique password. Avoid using your name, birthday, or common words.</div>
+  <div class="footer">Demo runs locally in your browser — passwords are not sent anywhere.</div>
+</main>
+<script>
+const passwordInput=document.getElementById('password');
+const toggleBtn=document.getElementById('toggle');
+const copyBtn=document.getElementById('copy');
+const segments=[...document.querySelectorAll('.segment')];
+const strengthEl=document.getElementById('strength');
+const scoreEl=document.getElementById('score');
+const tipEl=document.getElementById('tip');
+const rules={length:p=>p.length>=8,upper:p=>/[A-Z]/.test(p),lower:p=>/[a-z]/.test(p),number:p=>/[0-9]/.test(p),symbol:p=>/[^A-Za-z0-9]/.test(p),long:p=>p.length>=12};
+const ruleNames=['length','upper','lower','number','symbol','long'];
+function evaluate(p){
+  const tests=Object.fromEntries(ruleNames.map(k=>[k,rules[k](p)]));
+  ruleNames.forEach(k=>{const el=document.getElementById(k);el.classList.toggle('pass',tests[k]);});
+  let points=0;
+  if(p.length>=8)points++; if(/[A-Z]/.test(p)&&/[a-z]/.test(p))points++; if(/[0-9]/.test(p))points++; if(/[^A-Za-z0-9]/.test(p))points++; if(p.length>=12)points++;
+  let level=0,label='Enter a password',color='#343b4d';
+  if(p){if(points<=1){level=1;label='Weak';color='#ff5d68'}else if(points===2){level=2;label='Fair';color='#ffb454'}else if(points===3){level=3;label='Good';color='#f2d35e'}else{level=4;label='Strong';color='#42d6a0'}}
+  segments.forEach((s,i)=>{s.style.background=i<level?color:'#343b4d'});
+  strengthEl.textContent=label;strengthEl.style.color=p?color:'#aab4c9';scoreEl.textContent=`${points} / 5`;
+  let tip='Use a long, unique password. Avoid using your name, birthday, or common words.';
+  if(p.length===0)tip='Use a long, unique password. Avoid using your name, birthday, or common words.';
+  else if(points<=1)tip='Try adding uppercase and lowercase letters, numbers, and a special character. Make it at least 12 characters.';
+  else if(points===2)tip='Good start! Add another character type and increase the length to 12 or more characters.';
+  else if(points===3)tip='Almost there. Aim for 12+ characters and mix character types for extra strength.';
+  else tip='Nice! Prefer a unique password for every account. A password manager can help you store it safely.';
+  tipEl.innerHTML='<strong>Security tip</strong>'+tip;
+}
+passwordInput.addEventListener('input',()=>evaluate(passwordInput.value));
+toggleBtn.addEventListener('click',()=>{const hidden=passwordInput.type==='password';passwordInput.type=hidden?'text':'password';toggleBtn.textContent=hidden?'Hide':'Show';passwordInput.focus();});
+copyBtn.addEventListener('click',async()=>{if(!passwordInput.value){copyBtn.textContent='Empty';setTimeout(()=>copyBtn.textContent='Copy',1000);return;}try{await navigator.clipboard.writeText(passwordInput.value);copyBtn.textContent='Copied!';}catch{copyBtn.textContent='Select to copy';}setTimeout(()=>copyBtn.textContent='Copy',1200);});
+evaluate('');
+</script>
+</body>
+</html>
